@@ -16,5 +16,8 @@ export const workspace = token => ({
   active: () => request('/calibrations/active', {token}),
   readings: () => request('/readings', {token}),
   convert: data => request('/readings', {token, method: 'POST', data}),
+  drift: id => request(`/drift${id ? `?probe_id=${id}` : ''}`, {token}),
+  patrol: data => request('/drift/readings', {token, method: 'POST', data}),
+  confirmDrift: data => request('/drift/confirmations', {token, method: 'POST', data}),
   export: day => request(`/readings/export?day=${encodeURIComponent(day)}`, {token, raw: true}),
 });

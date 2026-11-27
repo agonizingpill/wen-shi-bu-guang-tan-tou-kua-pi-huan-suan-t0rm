@@ -42,3 +42,15 @@ th { background: var(--leaf); font-size: 0.85rem; }
   .calibration-desk { display: block; }
   .version-rail { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 0.9rem; }
 }
+.drift-alert { background: var(--paper); border: 1px solid var(--line); border-left: 4px solid var(--rust); padding: 0.9rem; margin-bottom: 1rem; }
+.drift-alert header { display: flex; gap: 0.4rem; align-items: start; justify-content: space-between; }
+.drift-alert h3 { font: 1.08rem var(--serif); margin: 0 0 0.25rem; }
+.drift-alert h3 small { margin-left: 0.4rem; font-weight: 400; }
+.drift-alert header p { font-size: 0.85rem; color: var(--muted); margin: 0; }
+.drift-alert table { margin: 0.65rem 0; }
+.drift-alert blockquote { margin: 0.5rem 0 0; border-left: 2px solid var(--line); padding-left: 0.65rem; font-size: 0.85rem; }
+.drift-alert[data-direction="under"] { border-left-color: var(--green); }
+.drift-ledger { border-top: 1px solid var(--line); padding-top: 0.5rem; margin-bottom: 0.9rem; }
+.drift-ledger summary { font-weight: 600; color: var(--green); }
+.drift-ledger ol { padding-left: 1.4rem; }
+.drift-ledger li small { display: block; }

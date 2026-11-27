@@ -6,6 +6,7 @@ from lab.auth import hash_password
 from lab.calibration_models import Calibration, CalibrationSource, ReleaseSlot
 from lab.constants import CalibrationState, Mode
 from lab.database import initialize, open_session
+from lab.drift_models import PatrolReading
 from lab.identity_models import Operator
 from lab.installation_models import Probe
 from lab.quantile_map import adjust, build_mapping
@@ -13,7 +14,7 @@ from lab.readings_models import ConversionReceipt
 from lab.segment_models import ReferencePoint, ReferenceSegment
 from lab.settings import SEED_PASSWORD
 
-from .demo_fixtures import ACCOUNTS, EAST_PROBE, PROBES, REFERENCE_DAY, RELEASE_DAY, captures
+from .demo_fixtures import ACCOUNTS, EAST_PROBE, PROBES, REFERENCE_DAY, RELEASE_DAY, captures, patrol_readings
 
 
 def add_operators(db):
@@ -75,10 +76,27 @@ def add_active_example(db, probe_id):
     db.add(row)
     db.flush()
     db.add(ReleaseSlot(probe_id=probe_id, day=RELEASE_DAY, mode=Mode.HIGH, calibration_id=row.id))
-    db.add(ConversionReceipt(
-        probe_id=probe_id, calibration_id=row.id, day=RELEASE_DAY, mode=Mode.HIGH, minute=361,
-        raw_lux=480, adjusted_lux=round(float(adjust(model, [480])[0]), 2), entered_by="yu",
-    ))
+    adjusted = round(float(adjust(model, [480])[0]), 2)
+    for minute in (361, 362, 363, 364, 365):
+        db.add(ConversionReceipt(
+            probe_id=probe_id, calibration_id=row.id, day=RELEASE_DAY, mode=Mode.HIGH,
+            minute=minute, raw_lux=480, adjusted_lux=adjusted, entered_by="yu",
+        ))
+    return row.id, adjusted
+
+
+def add_patrol_example(db, probe_id):
+    for probe, mode, minute, reference_lux, note in patrol_readings():
+        existing = db.scalar(select(PatrolReading).where(
+            PatrolReading.probe_id == probe_id, PatrolReading.day == RELEASE_DAY,
+            PatrolReading.mode == mode, PatrolReading.minute == minute,
+        ))
+        if existing is not None:
+            continue
+        db.add(PatrolReading(
+            probe_id=probe_id, day=RELEASE_DAY, mode=mode, minute=minute,
+            reference_lux=reference_lux, note=note, entered_by="yu",
+        ))
 
 
 def seed():
@@ -86,9 +104,12 @@ def seed():
         add_operators(db)
         probes = add_probes(db)
         add_captures(db, probes)
-        add_active_example(db, probes[EAST_PROBE])
+        added = add_active_example(db, probes[EAST_PROBE])
+        if added:
+            add_patrol_example(db, probes[EAST_PROBE])
         db.commit()
-        tracked = (Operator, Probe, ReferenceSegment, ReferencePoint, Calibration, ReleaseSlot, ConversionReceipt)
+        tracked = (Operator, Probe, ReferenceSegment, ReferencePoint, Calibration, ReleaseSlot,
+                   ConversionReceipt, PatrolReading)
         return {model.__tablename__: db.scalar(select(func.count()).select_from(model)) for model in tracked}
 
 

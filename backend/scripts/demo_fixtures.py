@@ -45,3 +45,13 @@ def captures():
             (Mode.LOW, 300, "east-1123-low-0500.csv", "witnessed", shielded_points()),
         )
     ]
+
+
+def patrol_readings():
+    """晚到巡检的基准表复核，慢一班补录。06:04 尚未复核，配对在 06:05 处断链。"""
+    return [
+        (EAST_PROBE, Mode.HIGH, 361, 500, "晚到巡检：06:01 基准复核。"),
+        (EAST_PROBE, Mode.HIGH, 362, 500, "晚到巡检：06:02 基准复核。"),
+        (EAST_PROBE, Mode.HIGH, 363, 500, "晚到巡检：06:03 基准复核。"),
+        (EAST_PROBE, Mode.HIGH, 365, 500, "晚到巡检：06:05 基准复核。"),
+    ]

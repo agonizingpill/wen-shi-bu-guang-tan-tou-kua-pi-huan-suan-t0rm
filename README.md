@@ -25,13 +25,20 @@
 5. 班长拒签失败候选，采样岗仍可用 Q-DEMO-EAST 记录 06:02 的 480 lx 测量。
 6. 核对纸质记录后，采样岗以 `east-1124-high-recapture-0610.csv` 补录亮档中段，班长签证。
 7. 采样岗重提原窗口。班长检查三段证据、留出误差和分位节点后签发，旧系数进入「已替换」。
-8. 06:12，采样岗记录 480 lx。育苗人员下载 `light-shift-2026-11-24.csv`，在同一张交接单上看到新旧换算版本。
+8. 06:12，采样岗记录 480 lx，并顺带补录 06:01–06:03 与 06:05 的巡检基准读数；交接页把这三笔连续偏高 42 lx 列为待确认漂移，06:04 因缺基准断开。
+9. 班长在交接页核对偏差明细后确认这次漂移。若之后又补来 06:04 的基准读数，异常窗口合并延长，原确认留档、窗口回到待确认。
 
 ## 换算方法
 
 每个窗口按探头、档位、基准日期隔离，至少连续三个已签字的十分钟段。每段最后一对读数作为留出点。训练原始和基准光照分别拟合 `QuantileTransformer(output_distribution="uniform")`，取最多 17 个经验分位节点。用原读数的经验概率在基准分位表逆插值，换算为 lx。版本存储训练与留出点数、留出原始及校准 MAE、Pearson 同秒趋势、输入 SHA256 及固定种子 77。样本范围不足 100 lx 或同秒 Pearson 小于 0.85 会拒绝拟合。交接时对时间和读数均禁止外推。
 
 签证后的参考段禁止改动。班长只能在相同日期、档位和时段替换现行版本。切换用安装点行锁、现行槽唯一约束和单事务，写入读数也锁同一安装点。旧读数凭证继续引用原换算。
+
+## 巡检漂移
+
+交接页面把巡检基准读数与读数凭证按探头、档位和测量分钟配对，用凭证上换算值算 `偏差 = 换算 lx − 基准 lx`。同一探头、同一天、同一现行版本内连续三笔同向偏差超过 30 lx（`DRIFT_MARGIN_LUX`、`DRIFT_RUN_MIN`）才报漂移；出现反向超限、回到误差内或某笔缺基准读数时计数断开。缺基准的凭证保留在配对表里并注明断链，不会用相邻分钟顶替。
+
+巡检读数允许晚几班补录：补入时按原测量分钟插回原顺序，前后配对自动重排。若补录合并或延长了已确认的异常窗口（`evidence_digest` 连同每笔换算与基准值变化），原确认转为留档、窗口恢复待确认，由班长按新证据重看。班长确认与补录都锁同一安装点行；同时提交时先到的一方成立，后到的一方会因证据摘要不符或已有确认收到 409，需刷新复核。演示数据在东棚 `Q-DEMO-EAST` 的 06:01–06:03 留下一次待确认漂移，06:04 缺基准读数以展示断链。
 
 ## 运行
 
@@ -64,6 +71,8 @@ docker compose down -v --remove-orphans
 | SEED_DEMO | 启动后插入缺少的演示自然键；现有记录保留 |
 | REDIS_URL / DATABASE_URL | 本地开发可覆盖内部连接 |
 
-目录 `backend/lab` 按安装、见证、候选签发和读数组织。数据库初建由 ORM 模型生成。脚本和演示采样值在 `backend/scripts`。`frontend/src` 按 API、页面、状态和业务组件组织。档位和状态由后端 `lab/constants.py` 约束，分别用于 `segment_schema.py`、`segment_service.py`、`calibration_schema.py`、`calibration_service.py` 和 `readings.py`。前端映射位于 `src/constants.js`，由 `components/common.js`、`components/shell.js`、`pages/segments.js`、`pages/calibrations.js` 和 `pages/readings.js` 消费。
+巡检漂移阈值在 `backend/lab/settings.py`：`DRIFT_MARGIN_LUX`（默认 30 lx）与 `DRIFT_RUN_MIN`（默认连续 3 笔）。
+
+目录 `backend/lab` 按安装、见证、候选签发、读数与巡检漂移组织。数据库初建由 ORM 模型生成。脚本和演示采样值在 `backend/scripts`。`frontend/src` 按 API、页面、状态和业务组件组织。档位和状态由后端 `lab/constants.py` 约束，分别用于 `segment_schema.py`、`segment_service.py`、`calibration_schema.py`、`calibration_service.py`、`readings.py` 和 `drift_service.py`。前端映射位于 `src/constants.js`，由 `components/common.js`、`components/shell.js`、`pages/segments.js`、`pages/calibrations.js`、`pages/readings.js` 消费。
 
 代码在本地批次内交付。当前仓库未指定单独的开源许可证。

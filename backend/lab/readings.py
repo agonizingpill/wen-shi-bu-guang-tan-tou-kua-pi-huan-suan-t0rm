@@ -11,6 +11,7 @@ from .auth import CanCapture, Current, Db
 from .calibration_models import Calibration
 from .calibration_service import current_slot
 from .constants import Mode
+from .drift_service import recheck as recheck_drift
 from .installation import require_probe
 from .installation_models import Probe
 from .quantile_map import adjust
@@ -64,6 +65,8 @@ def convert(data: RawReading, db: Db, operator: CanCapture):
     row = ConversionReceipt(**data.model_dump(), calibration_id=calibration.id,
                             adjusted_lux=converted, entered_by=operator.username)
     db.add(row)
+    db.flush()
+    recheck_drift(db, data.probe_id, data.day, data.mode, operator.username)
     record(db, operator.username, "convert_reading", f"{probe.code}/{data.day}/{data.minute}")
     db.commit()
     return receipt(row, calibration.version)

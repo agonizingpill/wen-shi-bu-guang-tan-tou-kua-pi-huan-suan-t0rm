@@ -18,3 +18,5 @@ ARTIFACT_PATH = Path(os.getenv("ARTIFACT_PATH", "/srv/light"))
 SEED_PASSWORD = "SeedLight2026!"
 BLOCK_MINUTES = 10
 CHANNEL = "light:calibration:ready"
+DRIFT_MARGIN_LUX = 30
+DRIFT_RUN_MIN = 3

@@ -24,3 +24,19 @@ class CalibrationState(StrEnum):
     REJECTED = "rejected"
     ACTIVE = "active"
     RETIRED = "retired"
+
+
+class DriftDirection(StrEnum):
+    OVER = "over"  # 换算值高于基准
+    UNDER = "under"  # 换算值低于基准
+
+
+class DriftState(StrEnum):
+    PENDING = "pending"
+    CONFIRMED = "confirmed"
+    ARCHIVED = "archived"
+
+
+class PairStatus(StrEnum):
+    WITHIN_MARGIN = "within_margin"
+    FLAGGED = "flagged"
